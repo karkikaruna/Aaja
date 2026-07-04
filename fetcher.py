@@ -1,7 +1,7 @@
 import re
 import time
 from datetime import datetime, timezone, timedelta
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import feedparser
 
@@ -18,8 +18,6 @@ class Article:
     summary: str = ""
 
     def normalized_title(self) -> str:
-        # Strip punctuation/casing/source suffixes (e.g. "- BBC News") so
-        # near-duplicate headlines from different outlets can be matched.
         t = re.sub(r"\s*-\s*[A-Za-z .]+$", "", self.title)
         t = re.sub(r"[^a-z0-9 ]", "", t.lower())
         return re.sub(r"\s+", " ", t).strip()
@@ -47,7 +45,7 @@ def fetch_feed(source_name: str, url: str, category: str) -> list[Article]:
         if not title or not link:
             continue
         summary = getattr(entry, "summary", "") or ""
-        summary = re.sub(r"<[^>]+>", "", summary).strip()  # strip HTML tags
+        summary = re.sub(r"<[^>]+>", "", summary).strip()
 
         articles.append(
             Article(
@@ -80,7 +78,6 @@ def _dedupe(articles: list[Article]) -> list[Article]:
     seen: dict[str, Article] = {}
     for a in articles:
         key = a.normalized_title()
-        # Keep the first (or the one with a longer summary) per unique headline
         if key not in seen or len(a.summary) > len(seen[key].summary):
             seen[key] = a
     return list(seen.values())

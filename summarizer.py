@@ -3,7 +3,7 @@ import json
 import re
 
 from fetcher import Article
-from config import CLAUDE_MODEL, TOP_STORY_COUNT
+from config import GROQ_MODEL, TOP_STORY_COUNT
 
 
 def _build_prompt(articles: list[Article]) -> str:
@@ -38,19 +38,19 @@ Headlines:
 """
 
 
-def summarize_with_claude(articles: list[Article]) -> list[dict]:
-    from anthropic import Anthropic
+def summarize_with_groq(articles: list[Article]) -> list[dict]:
+    from groq import Groq
 
-    client = Anthropic()  # reads ANTHROPIC_API_KEY from env
+    client = Groq() 
     prompt = _build_prompt(articles)
 
-    response = client.messages.create(
-        model=CLAUDE_MODEL,
+    response = client.chat.completions.create(
+        model=GROQ_MODEL,
         max_tokens=2000,
         messages=[{"role": "user", "content": prompt}],
     )
 
-    text = "".join(block.text for block in response.content if block.type == "text")
+    text = response.choices[0].message.content
     text = re.sub(r"^```json|```$", "", text.strip(), flags=re.MULTILINE).strip()
 
     stories = json.loads(text)
@@ -83,12 +83,12 @@ def summarize_fallback(articles: list[Article]) -> list[dict]:
 def summarize(articles: list[Article]) -> list[dict]:
     if not articles:
         return []
-    if os.environ.get("ANTHROPIC_API_KEY"):
+    if os.environ.get("GROQ_API_KEY"):
         try:
-            return summarize_with_claude(articles)
+            return summarize_with_groq(articles)
         except Exception as e:
-            print(f"[warn] Claude summarization failed ({e}); falling back to plain listing.")
+            print(f"[warn] Groq summarization failed ({e}); falling back to plain listing.")
             return summarize_fallback(articles)
     else:
-        print("[info] ANTHROPIC_API_KEY not set — using plain listing instead of AI ranking.")
+        print("[info] GROQ_API_KEY not set — using plain listing instead of AI ranking.")
         return summarize_fallback(articles)

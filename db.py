@@ -1,20 +1,3 @@
-"""
-db.py
-Persists each day's digest to MongoDB so you keep a searchable history
-instead of only having the local Markdown file.
-
-Uses a free MongoDB Atlas cluster — same setup you already used for the
-job board project. Connection string comes from MONGODB_URI in .env.
-
-Each document looks like:
-{
-    "date": "2026-07-01",          # unique per day
-    "generated_at": <datetime>,
-    "stories": [ {title, highlight, category, sources}, ... ],
-    "article_count": 42            # how many raw articles were fetched that day
-}
-"""
-
 import os
 from datetime import datetime, timezone
 
